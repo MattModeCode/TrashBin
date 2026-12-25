@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleExecutable</key><string>TrashBin</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIdentifier</key><string>io.github.mattmodecode.trashbin</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>TrashBin</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSHumanReadableCopyright</key><string>© 2026 MattModeCode. MIT licence.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>TrashBin measures how much space your Desktop uses.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>TrashBin measures how much space your Documents use.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>TrashBin measures your Downloads and looks for old installers.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>TrashBin measures how much space your files use.</string>
+	<key>NSFileProviderDomainUsageDescription</key><string>TrashBin measures cloud files stored on this Mac. It never downloads them.</string>
+</dict>
+</plist>
