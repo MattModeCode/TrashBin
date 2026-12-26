@@ -183,6 +183,17 @@ final class DummyHome {
         #expect(space.volumeUsed > 0 && space.volumeUsed < space.used && space.used < space.total)
     }
 
+    /// 1.0.0 tried a single file that newer macOS versions don't have, so it never noticed the switch.
+    @Test func accessCheckCopesWithMissingFiles() throws {
+        try home.write("locked")
+        try home.write("open")
+        let locked = home.url.appending(path: "locked").path, open = home.url.appending(path: "open").path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+        #expect(FullDiskAccess.canOpenAny(["/no/such/file", open]))
+        #expect(FullDiskAccess.canOpenAny(["/no/such/folder", home.url.path]))
+        #expect(!FullDiskAccess.canOpenAny(["/no/such/file", locked]))
+    }
+
     @Test func historyComparesWithAnEarlierDay() async throws {
         try home.write("a", bytes: 10)
         let root = try #require(await Scanner(root: home.url.path).run()).root

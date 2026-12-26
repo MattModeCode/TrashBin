@@ -39,6 +39,24 @@ public struct DiskSpace: Sendable {
     }
 }
 
+/// Whether the person has turned on Full Disk Access. macOS has no call for this, so try opening things only that switch unlocks.
+/// Trying also puts the app in the System Settings list, ready to be switched on.
+public enum FullDiskAccess {
+    public static var isOn: Bool {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return canOpenAny(["/Library/Application Support/com.apple.TCC/TCC.db", home + "/Library/Safari", home + "/.Trash"])
+    }
+
+    /// One is enough: macOS versions differ in which of these exist.
+    static func canOpenAny(_ paths: [String]) -> Bool {
+        paths.contains { path in
+            let file = open(path, O_RDONLY)
+            if file >= 0 { close(file) }
+            return file >= 0
+        }
+    }
+}
+
 /// What one scan found, kept so the next one can show what changed.
 public struct Snapshot: Codable, Sendable {
     public let date: Date
