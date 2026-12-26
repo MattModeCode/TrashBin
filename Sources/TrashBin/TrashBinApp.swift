@@ -136,30 +136,74 @@ private struct LowSpaceLabel: LabelStyle {
 
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
+    @State private var hasAccess = false
+    @State private var isWaiting = false
 
     var body: some View {
         VStack(spacing: 22) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 112, height: 112)
             VStack(spacing: 8) {
                 Text("See what's filling your Mac").font(.largeTitle.bold())
-                Text("macOS keeps some folders private. Turn on Full Disk Access so TrashBin can measure all of them. Nothing leaves this Mac, and nothing is removed until you say so.")
+                Text(hasAccess
+                    ? "Full Disk Access is on, so TrashBin can measure everything. Nothing is removed until you say so."
+                    : "macOS keeps some folders private until you flip one switch. Nothing leaves this Mac, and nothing is removed until you say so.")
                     .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                step(1, "Open Full Disk Access in System Settings.")
-                step(2, "Turn on TrashBin in the list. Use the + button if it isn't there.")
-                step(3, "Choose Quit & Reopen when macOS asks.")
+            if hasAccess {
+                Button("Scan this Mac") { model.scan() }
+                    .buttonStyle(.glassProminent).controlSize(.large).keyboardShortcut(.defaultAction)
+            } else {
+                accessSetup
             }
-            HStack(spacing: 12) {
-                Button("Scan without it") { model.scan() }
-                    .help("macOS will ask about folders one at a time, and some sizes will be missing.")
-                Button("Open System Settings") { model.openPrivacySettings() }
-                    .buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
-            }
-            .controlSize(.large)
         }
         .frame(maxWidth: 520)
         .padding(40)
+        .task {
+            hasAccess = model.hasFullDiskAccess
+            while !hasAccess {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                if model.hasFullDiskAccess {
+                    NSApp.activate()
+                    return model.scan()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var accessSetup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            step(1, "Click Turn on Full Disk Access. The right list opens for you.")
+            step(2, "Switch on TrashBin. If macOS offers Quit & Reopen, choose it.")
+            step(3, "That's it. The scan starts by itself.")
+        }
+        HStack(spacing: 12) {
+            Button(model.root == nil ? "Scan without it" : "Not now") { model.continueWithoutAccess() }
+                .help("Some sizes will be missing, and TrashBin can't empty the Trash.")
+            Button("Turn on Full Disk Access") {
+                model.openPrivacySettings()
+                isWaiting = true
+            }
+            .buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+        }
+        .controlSize(.large)
+        if isWaiting {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Waiting for the TrashBin switch").font(.headline)
+                    Spacer()
+                    Button("Reopen TrashBin") { model.relaunch() }
+                }
+                // One line each: a wrapping text with fixedSize makes the split view drop its sidebar.
+                Group {
+                    Text("Not in the list? Click + and choose TrashBin in Applications.")
+                    Text("Already on? Reopen TrashBin.")
+                    Text("Still waiting? Select TrashBin in the list, click −, then reopen TrashBin.")
+                }
+                .font(.callout).foregroundStyle(.secondary)
+            }
+            .card()
+        }
     }
 
     private func step(_ number: Int, _ text: String) -> some View {

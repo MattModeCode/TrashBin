@@ -35,7 +35,9 @@ You need macOS 26 or later.
 1. Download the `.dmg` from the [latest release](https://github.com/MattModeCode/TrashBin/releases/latest) and drag TrashBin to Applications.
 2. Open it. macOS will say it can't check the app, because TrashBin isn't signed with a paid Apple developer certificate.
 3. Go to **System Settings > Privacy & Security**, scroll down, and choose **Open Anyway**.
-4. Turn on **Full Disk Access** when TrashBin asks. Without it, some folders can't be measured.
+4. Click **Turn on Full Disk Access** in TrashBin and switch it on in the list that opens. The scan starts by itself. Without it, some folders can't be measured.
+
+After an update, macOS can show the switch as on but ignore it, because the new version has a new signature. Select TrashBin in that list, click **−**, open TrashBin again and switch it back on.
 
 If you'd rather not trust a download, build it yourself.
 

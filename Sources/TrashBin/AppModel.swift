@@ -52,7 +52,7 @@ final class AppModel {
     private(set) var trash: [Confirmation.Item]?
 
     var notice: Notice?
-    var confirmation: Confirmation? { didSet { FileHandle.standardError.write(Data("CONF \(oldValue?.items.count ?? -1) -> \(confirmation?.items.count ?? -1)\n".utf8)) } }
+    var confirmation: Confirmation?
     private(set) var isWorking = false
 
     private let scanRoot: String
@@ -92,12 +92,7 @@ final class AppModel {
 
     // MARK: Scanning
 
-    var hasFullDiskAccess: Bool {
-        if isDemo { return true }
-        let fd = open(NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db", O_RDONLY)
-        if fd >= 0 { close(fd) }
-        return fd >= 0
-    }
+    var hasFullDiskAccess: Bool { isDemo || FullDiskAccess.isOn }
 
     var progressShare: Double { space.volumeUsed > 0 ? min(1, Double(progress.bytes) / Double(space.volumeUsed)) : 0 }
 
@@ -125,9 +120,11 @@ final class AppModel {
             root = result.root
             folder = result.root.find(homePath) ?? result.root
             space = measureSpace()
-            baseline = history.baseline(for: .now)
+            // Without Full Disk Access whole folders are missing, so comparing would show growth that never happened.
+            let isComplete = hasFullDiskAccess
+            baseline = isComplete ? history.baseline(for: .now) : nil
             // History is a convenience: a full disk mustn't stop the user from cleaning it.
-            try? history.add(Snapshot(root: result.root, space: space))
+            if isComplete { try? history.add(Snapshot(root: result.root, space: space)) }
             await refresh(selectSafeItems: true)
             phase = .ready
         }
@@ -190,8 +187,28 @@ final class AppModel {
 
     func icon(_ node: Node) -> NSImage { NSWorkspace.shared.icon(forFile: url(of: node).path) }
 
+    // MARK: Full Disk Access
+
     func openPrivacySettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+    }
+
+    /// From a scan that was done without access, back to the screen that turns it on.
+    func setUpAccess() {
+        guard phase == .ready, !isWorking else { return }
+        if hasFullDiskAccess { scan() } else { phase = .welcome }
+    }
+
+    func continueWithoutAccess() {
+        if root == nil { scan() } else { phase = .ready }
+    }
+
+    func relaunch() {
+        let options = NSWorkspace.OpenConfiguration()
+        options.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: options) { _, error in
+            if error == nil { Task { @MainActor in NSApp.terminate(nil) } }
+        }
     }
 
     // MARK: Removing

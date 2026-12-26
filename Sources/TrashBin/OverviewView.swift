@@ -19,7 +19,9 @@ struct OverviewView: View {
             Part(id: category.title, detail: category.detail, symbol: category.symbol, color: category.color, size: now[category], change: before.map { now[category] - $0[category] })
         } + [Part(
             id: "Snapshots and protected files",
-            detail: model.hasFullDiskAccess ? "Time Machine's recent copies and folders only macOS can open" : "Includes folders TrashBin needs Full Disk Access to measure",
+            // Copied files share space but count in full, which can swallow this remainder.
+            detail: now.hidden == 0 ? "Can't be measured, because copied files share space"
+                : model.hasFullDiskAccess ? "Time Machine's recent copies and folders only macOS can open" : "Includes folders TrashBin needs Full Disk Access to measure",
             symbol: "lock.fill", color: .hidden, size: now.hidden, change: before.map { now.hidden - $0.hidden }
         )]
     }
@@ -27,6 +29,7 @@ struct OverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                if !model.hasFullDiskAccess { accessCard }
                 header
                 StorageBar(segments: parts.map { .init(id: $0.id, size: $0.size, color: $0.color) }, total: model.space.total, hovered: $hovered)
                 HStack(alignment: .top, spacing: 18) {
@@ -43,6 +46,19 @@ struct OverviewView: View {
             .frame(maxWidth: 980)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private var accessCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "lock.fill").font(.title2).foregroundStyle(.orange).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Some folders are missing from this scan").font(.headline)
+                Text("With Full Disk Access, TrashBin can measure them and empty the Trash.").font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Turn on access") { model.setUpAccess() }.buttonStyle(.borderedProminent).disabled(model.isWorking)
+        }
+        .card()
     }
 
     private var header: some View {
@@ -81,7 +97,7 @@ struct OverviewView: View {
                         Text((change > 0 ? "+" : "−") + abs(change).bytes).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                             .help("Change since the scan \(model.baseline!.date.formatted(.relative(presentation: .named)))")
                     }
-                    Text(part.size.bytes).monospacedDigit().frame(width: 76, alignment: .trailing)
+                    Text(part.size > 0 ? part.size.bytes : "Unknown").monospacedDigit().frame(width: 76, alignment: .trailing)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background(hovered == part.id ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 10))
